@@ -1,4 +1,19 @@
 import type { SessionListItem } from '../acp/sessions';
+import { sessionActivityAt } from './dateUtils';
+
+const SIDEBAR_CHAT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function filterSidebarChats(
+  sessions: SessionListItem[],
+  activeSessionId: string | undefined,
+  now: number
+): SessionListItem[] {
+  return sessions.filter((session) => {
+    if (session.id === activeSessionId) return true;
+    const activityAt = Date.parse(sessionActivityAt(session));
+    return !Number.isFinite(activityAt) || now - activityAt <= SIDEBAR_CHAT_MAX_AGE_MS;
+  });
+}
 
 export const CHAT_GROUPS_STORAGE_KEY = 'goose.desktop.chatGroups.v1';
 export const CHAT_GROUPS_CHANGED_EVENT = 'goose:chat-groups-changed';
@@ -101,9 +116,15 @@ export function saveChatGroups(state: ChatGroupsState): void {
 
 export function groupRecentChats(sessions: SessionListItem[], state: ChatGroupsState) {
   const sessionsByGroup = new Map(state.groups.map((group) => [group.id, [] as SessionListItem[]]));
+  const scheduledJobsGroupId = state.groups.find((group) => group.name === 'Scheduled Jobs')?.id;
   const ungrouped: SessionListItem[] = [];
   for (const session of sessions) {
-    const group = sessionsByGroup.get(state.sessionGroupIds[session.id]);
+    const assignedGroup = sessionsByGroup.get(state.sessionGroupIds[session.id]);
+    const group =
+      assignedGroup ??
+      (session.name.startsWith('Scheduled job:') && scheduledJobsGroupId
+        ? sessionsByGroup.get(scheduledJobsGroupId)
+        : undefined);
     if (group) group.push(session);
     else ungrouped.push(session);
   }

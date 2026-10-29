@@ -31,6 +31,7 @@ import {
 import { useAutoSubmit } from '../hooks/useAutoSubmit';
 import { Goose } from './icons';
 import EnvironmentBadge from './GooseSidebar/EnvironmentBadge';
+import NcOsDailyUsage from './NcOsDailyUsage';
 import SessionActionsHeader from './SessionActionsHeader';
 import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
@@ -135,10 +136,7 @@ export default function BaseChat({
         setQuoteButtonPos(null);
         return;
       }
-      if (
-        !conversationRef.current ||
-        !conversationRef.current.contains(sel.anchorNode)
-      ) {
+      if (!conversationRef.current || !conversationRef.current.contains(sel.anchorNode)) {
         setQuoteButtonPos(null);
         return;
       }
@@ -484,6 +482,7 @@ export default function BaseChat({
         <div className="flex flex-col flex-1 min-h-0 relative">
           {/* Goose watermark - top right */}
           <div className="absolute top-[14px] right-4 z-[60] flex flex-row items-center gap-1">
+            <NcOsDailyUsage active={isActiveSession} />
             <a
               href="https://goose-docs.ai"
               target="_blank"
@@ -530,17 +529,17 @@ export default function BaseChat({
               <>
                 <SearchView>
                   <div ref={conversationRef}>
-                  <ProgressiveMessageList
-                    messages={messages}
-                    sessionId={sessionId}
-                    toolCallNotifications={toolCallNotifications}
-                    append={appendToChat}
-                    isUserMessage={isUserMessage}
-                    isStreamingMessage={chatState !== ChatState.Idle}
-                    onRenderingComplete={handleRenderingComplete}
-                    onMessageUpdate={onMessageUpdate}
-                    submitElicitationResponse={submitElicitationResponse}
-                  />
+                    <ProgressiveMessageList
+                      messages={messages}
+                      sessionId={sessionId}
+                      toolCallNotifications={toolCallNotifications}
+                      append={appendToChat}
+                      isUserMessage={isUserMessage}
+                      isStreamingMessage={chatState !== ChatState.Idle}
+                      onRenderingComplete={handleRenderingComplete}
+                      onMessageUpdate={onMessageUpdate}
+                      submitElicitationResponse={submitElicitationResponse}
+                    />
                   </div>
                 </SearchView>
 

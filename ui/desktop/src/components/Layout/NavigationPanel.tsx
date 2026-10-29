@@ -24,6 +24,7 @@ import {
   assignChatGroup,
   createChatGroup,
   deleteChatGroup,
+  filterSidebarChats,
   groupRecentChats,
   renameChatGroup,
 } from '../../utils/chatGroups';
@@ -339,9 +340,25 @@ export const Navigation: React.FC<{
   const cancelNewGroupRef = useRef(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [dragOverGroup, setDragOverGroup] = useState<string | null>(null);
+  const [sidebarNow, setSidebarNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const refresh = () => setSidebarNow(Date.now());
+    const interval = window.setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
+  const visibleSidebarSessions = useMemo(
+    () => filterSidebarChats(recentSessions, activeSessionId, sidebarNow),
+    [recentSessions, activeSessionId, sidebarNow]
+  );
   const recentChatsByGroup = useMemo(
-    () => groupRecentChats(recentSessions, chatGroups),
-    [recentSessions, chatGroups]
+    () => groupRecentChats(visibleSidebarSessions, chatGroups),
+    [visibleSidebarSessions, chatGroups]
   );
 
   const saveNewGroup = () => {
@@ -544,7 +561,7 @@ export const Navigation: React.FC<{
                 </div>
                 {recentChatsByGroup.ungrouped.map(renderSession)}
               </div>
-              {recentSessions.length === 0 && (
+              {visibleSidebarSessions.length === 0 && (
                 <div className="px-3 py-2 text-xs text-text-secondary">
                   {intl.formatMessage(isLoadingSessions ? i18n.loadingChats : i18n.noChats)}
                 </div>

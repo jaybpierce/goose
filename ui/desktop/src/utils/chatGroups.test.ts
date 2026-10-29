@@ -5,6 +5,7 @@ import {
   createChatGroup,
   deleteChatGroup,
   emptyChatGroups,
+  filterSidebarChats,
   groupRecentChats,
   parseChatGroups,
   renameChatGroup,
@@ -17,6 +18,42 @@ const session = (id: string, workingDir: string): SessionListItem => ({
   updatedAt: '',
   createdAt: '',
   messageCount: 0,
+});
+
+describe('sidebar chat age', () => {
+  const now = Date.parse('2026-10-20T12:00:00.000Z');
+  const at = (id: string, updatedAt: string, lastMessageAt?: string): SessionListItem => ({
+    ...session(id, '/work'),
+    updatedAt,
+    lastMessageAt,
+  });
+
+  it('hides chats older than seven elapsed days without mutating the session list', () => {
+    const chats = [
+      at('recent', new Date(now - 1000).toISOString()),
+      at('boundary', new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()),
+      at('old', new Date(now - 8 * 24 * 60 * 60 * 1000).toISOString()),
+    ];
+    expect(filterSidebarChats(chats, undefined, now).map((chat) => chat.id)).toEqual([
+      'recent',
+      'boundary',
+    ]);
+    expect(chats).toHaveLength(3);
+  });
+
+  it('uses the last message date, keeps active old chats, and retains unknown dates', () => {
+    const chats = [
+      at('old-update-new-message', '2026-10-01T00:00:00.000Z', '2026-10-19T00:00:00.000Z'),
+      at('old-message', '2026-10-19T00:00:00.000Z', '2026-10-01T00:00:00.000Z'),
+      at('active', '2026-10-01T00:00:00.000Z'),
+      at('unknown', ''),
+    ];
+    expect(filterSidebarChats(chats, 'active', now).map((chat) => chat.id)).toEqual([
+      'old-update-new-message',
+      'active',
+      'unknown',
+    ]);
+  });
 });
 
 describe('desktop chat groups', () => {
@@ -60,6 +97,44 @@ describe('desktop chat groups', () => {
     expect(deleted.groups).toEqual([]);
     expect(groupRecentChats(chats, deleted).ungrouped).toEqual(chats);
     expect(deleted.sessionGroupIds).toEqual({});
+  });
+
+  it('places scheduled-job chats in the existing Scheduled Jobs group without changing assignments', () => {
+    const scheduled = { ...session('scheduled', '/work'), name: 'Scheduled job: PR inbox' };
+    const ordinary = session('ordinary', '/work');
+    const similar = { ...session('similar', '/work'), name: 'A Scheduled job: example' };
+    const state = createChatGroup(emptyChatGroups(), 'jobs', 'Scheduled Jobs');
+    const grouped = groupRecentChats([scheduled, ordinary, similar], state);
+    expect(grouped.groups[0].sessions).toEqual([scheduled]);
+    expect(grouped.ungrouped).toEqual([ordinary, similar]);
+    expect(state.sessionGroupIds).toEqual({});
+    expect(scheduled.workingDir).toBe('/work');
+  });
+
+  it('keeps explicit assignments ahead of the scheduled-job fallback', () => {
+    const scheduled = { ...session('scheduled', '/work'), name: 'Scheduled job: PR inbox' };
+    const state = assignChatGroup(
+      createChatGroup(createChatGroup(emptyChatGroups(), 'jobs', 'Scheduled Jobs'), 'work', 'Work'),
+      scheduled.id,
+      'work'
+    );
+    const grouped = groupRecentChats([scheduled], state);
+    expect(grouped.groups.map((group) => group.sessions.map((chat) => chat.id))).toEqual([
+      [],
+      ['scheduled'],
+    ]);
+  });
+
+  it('leaves scheduled-job chats ungrouped if the target group is absent or renamed', () => {
+    const scheduled = { ...session('scheduled', '/work'), name: 'Scheduled job: PR inbox' };
+    const state = createChatGroup(emptyChatGroups(), 'jobs', 'Scheduled Jobs');
+    expect(groupRecentChats([scheduled], emptyChatGroups()).ungrouped).toEqual([scheduled]);
+    expect(
+      groupRecentChats([scheduled], renameChatGroup(state, 'jobs', 'Other')).ungrouped
+    ).toEqual([scheduled]);
+    expect(groupRecentChats([scheduled], deleteChatGroup(state, 'jobs')).ungrouped).toEqual([
+      scheduled,
+    ]);
   });
 
   it('recovers from corrupt storage and discards assignments to deleted groups', () => {

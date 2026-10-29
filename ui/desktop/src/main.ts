@@ -31,6 +31,7 @@ import { installBackendCertificateVerifiers } from './backendCertificateVerifier
 import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { getLoginShellPath } from './loginShellPath';
+import { getDailyUsage } from './ncOsDailyUsage';
 import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLeaseRegistry';
 import { normalizeAcpHttpBaseUrl } from './acp/url';
 import { expandTilde, sanitizeGoosePathRoot } from './utils/pathUtils';
@@ -1890,6 +1891,11 @@ ipcMain.on('react-ready', (event) => {
 ipcMain.handle('open-external', async (event, url: string) => {
   const senderWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined;
   return openExternalUrl(url, senderWindow, getConfiguredGooseLocale());
+});
+
+ipcMain.handle('get-nc-os-daily-usage', (event) => {
+  requireRegularRendererWindow(event);
+  return getDailyUsage();
 });
 
 ipcMain.handle('directory-chooser', async () => {
