@@ -110,6 +110,8 @@ type ElectronAPI = {
   createChatWindow: (options?: CreateChatWindowOptions) => void;
   logInfo: (txt: string) => void;
   showNotification: (data: NotificationData) => void;
+  markTaskCompleted: (sessionId: string) => void;
+  markTaskRead: (sessionId: string) => void;
   showMessageBox: (options: MessageBoxOptions) => Promise<MessageBoxResponse>;
   showSaveDialog: (options: SaveDialogOptions) => Promise<SaveDialogResponse>;
   openInChrome: (url: string) => void;
@@ -217,6 +219,8 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.send('create-chat-window', options || {}),
   logInfo: (txt: string) => ipcRenderer.send('logInfo', txt),
   showNotification: (data: NotificationData) => ipcRenderer.send('notify', data),
+  markTaskCompleted: (sessionId: string) => ipcRenderer.send('task-completed', sessionId),
+  markTaskRead: (sessionId: string) => ipcRenderer.send('task-read', sessionId),
   showMessageBox: (options: MessageBoxOptions) => ipcRenderer.invoke('show-message-box', options),
   showSaveDialog: (options: SaveDialogOptions) => ipcRenderer.invoke('show-save-dialog', options),
   openInChrome: (url: string) => ipcRenderer.send('open-in-chrome', url),

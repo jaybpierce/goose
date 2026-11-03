@@ -313,6 +313,7 @@ export const Navigation: React.FC<{
   }, []);
 
   const clearUnread = useCallback((sessionId: string) => {
+    window.electron.markTaskRead(sessionId);
     setSessionStatuses((prev) => {
       const status = prev.get(sessionId);
       if (status?.hasUnreadActivity) {

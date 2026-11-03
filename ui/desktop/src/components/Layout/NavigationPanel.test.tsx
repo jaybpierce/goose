@@ -67,6 +67,14 @@ function transfer() {
 }
 
 describe('Navigation chat groups', () => {
+  it('clears a completed task badge when its chat is opened', () => {
+    const markTaskRead = vi.mocked(window.electron.markTaskRead);
+    markTaskRead.mockClear();
+    mount();
+    fireEvent.click(screen.getByText('Alpha'));
+    expect(markTaskRead).toHaveBeenCalledWith('session-a');
+  });
+
   beforeEach(() => {
     localStorage.clear();
     onSessionClick.mockClear();

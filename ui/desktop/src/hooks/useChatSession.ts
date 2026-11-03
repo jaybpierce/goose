@@ -113,6 +113,7 @@ export function useChatSession({
       if (error) {
         toastError({ title: "Couldn't send message", msg: error });
       } else {
+        window.electron.markTaskCompleted(sessionId);
         try {
           const [notificationsEnabled, anyWindowFocused] = await Promise.all([
             window.electron.getSetting('enableNotifications'),
@@ -131,7 +132,7 @@ export function useChatSession({
 
       onStreamFinish();
     },
-    [intl, onStreamFinish]
+    [intl, onStreamFinish, sessionId]
   );
 
   const submitToAcpSession = useCallback(

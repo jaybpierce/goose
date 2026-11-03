@@ -155,6 +155,7 @@ export function useNavigationSessions() {
     const handleSessionDeleted = (event: Event) => {
       const { sessionId } = (event as CustomEvent<{ sessionId: string }>).detail;
 
+      window.electron.markTaskRead(sessionId);
       setRecentSessions((prev) => prev.filter((session) => session.id !== sessionId));
 
       if (lastSessionIdRef.current === sessionId) {

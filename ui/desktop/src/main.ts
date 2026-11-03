@@ -72,6 +72,12 @@ import {
   readSelectedRecipe,
 } from './desktopFileAccess';
 
+const unreadCompletedSessions = new Set<string>();
+
+function updateDockBadge(): void {
+  app.dock?.setBadge(unreadCompletedSessions.size ? String(unreadCompletedSessions.size) : '');
+}
+
 function shouldSetupUpdater(): boolean {
   return UPDATES_ENABLED;
 }
@@ -2857,6 +2863,20 @@ async function appMain() {
     if (window && !window.isDestroyed()) {
       window.close();
     }
+  });
+
+  ipcMain.on('task-completed', (event, sessionId: unknown) => {
+    if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 256) return;
+    if (!BrowserWindow.fromWebContents(event.sender)) return;
+    unreadCompletedSessions.add(sessionId);
+    updateDockBadge();
+  });
+
+  ipcMain.on('task-read', (event, sessionId: unknown) => {
+    if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 256) return;
+    if (!BrowserWindow.fromWebContents(event.sender)) return;
+    unreadCompletedSessions.delete(sessionId);
+    updateDockBadge();
   });
 
   ipcMain.on('notify', (event, data) => {
