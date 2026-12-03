@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useLocation } from 'react-router';
 import { defineMessages, useIntl } from '../i18n';
 import { AppEvents } from '../constants/events';
 import ChatInput from './ChatInput';
@@ -16,7 +17,11 @@ import { ChatState } from '../types/chatState';
 import 'react-toastify/dist/ReactToastify.css';
 import { View, ViewOptions } from '../utils/navigationUtils';
 import { useConfig } from './ConfigContext';
-import { getDefaultNewSessionWorkingDir, getInitialWorkingDir } from '../utils/workingDir';
+import {
+  getDefaultNewSessionWorkingDir,
+  getEffectiveWorkingDir,
+  getInitialWorkingDir,
+} from '../utils/workingDir';
 import { createSession } from '../sessions';
 import LoadingGoose from './LoadingGoose';
 import { UserInput } from '../types/message';
@@ -60,8 +65,10 @@ export default function Hub({
   liveVoice: LiveVoiceController;
 }) {
   const intl = useIntl();
+  const { state } = useLocation();
+  const initialWorkingDir = (state as { workingDir?: string } | null)?.workingDir;
   const { extensionsList } = useConfig();
-  const [workingDir, setWorkingDir] = useState(getInitialWorkingDir());
+  const [workingDir, setWorkingDir] = useState(initialWorkingDir ?? getInitialWorkingDir());
   const userSelectedWorkingDirRef = useRef(false);
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [liveVoiceAvailability, setLiveVoiceAvailability] =
@@ -75,13 +82,17 @@ export default function Hub({
   // creation, so a configured remote directory may have changed since then.
   useEffect(() => {
     let active = true;
-    void getDefaultNewSessionWorkingDir().then((dir) => {
+    void (
+      initialWorkingDir
+        ? getEffectiveWorkingDir(initialWorkingDir)
+        : getDefaultNewSessionWorkingDir()
+    ).then((dir) => {
       if (active && !userSelectedWorkingDirRef.current) setWorkingDir(dir);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialWorkingDir]);
 
   useEffect(() => {
     let requestGeneration = 0;
@@ -157,7 +168,9 @@ export default function Hub({
       // be pending when the user submits, and an explicit pick must win.
       const dir = userSelectedWorkingDirRef.current
         ? workingDir
-        : await getDefaultNewSessionWorkingDir();
+        : await (initialWorkingDir
+            ? getEffectiveWorkingDir(initialWorkingDir)
+            : getDefaultNewSessionWorkingDir());
       const session = await createSession(dir, sessionOptions);
       setNextChatExtensionDraft(null);
       return session;
